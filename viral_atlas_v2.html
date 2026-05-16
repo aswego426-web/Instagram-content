@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Viral Atlas — Instagram Content Intelligence</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background:#0E0D0B;font-family:Georgia,'Times New Roman',serif;color:#fff}
+a{text-decoration:none}
+.header{background:linear-gradient(135deg,#1A1814 0%,#0E0D0B 100%);border-bottom:0.5px solid rgba(255,255,255,0.07);padding:20px 24px 0;position:sticky;top:0;z-index:100}
+.header-inner{max-width:1200px;margin:0 auto}
+.header-top{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:12px}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-text{font-size:22px;font-weight:800;letter-spacing:-0.03em;color:#fff}
+.logo-badge{font-size:11px;font-weight:700;letter-spacing:0.12em;color:#0E0D0B;background:#EF9F27;padding:3px 8px;border-radius:4px;text-transform:uppercase}
+.logo-sub{margin-top:4px;font-size:12px;color:rgba(255,255,255,0.4);font-style:italic}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.controls input,.controls select{background:rgba(255,255,255,0.06);border:0.5px solid rgba(255,255,255,0.12);border-radius:8px;padding:7px 11px;color:#fff;font-size:12px;outline:none;font-family:Georgia,serif}
+.controls input{width:170px}
+.controls input::placeholder{color:rgba(255,255,255,0.3)}
+.controls select option{background:#1A1814}
+.tabs-row{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-bottom:0}
+.tabs-row::-webkit-scrollbar{display:none}
+.tab{padding:7px 14px;border-radius:8px 8px 0 0;border:0.5px solid rgba(255,255,255,0.1);border-bottom:none;background:transparent;color:rgba(255,255,255,0.45);font-size:12px;cursor:pointer;white-space:nowrap;transition:all 0.15s;font-family:Georgia,serif}
+.tab.active{background:rgba(255,255,255,0.08);color:#fff;font-weight:600}
+.tab-badge{margin-left:5px;font-size:10px;background:#EF9F27;color:#0E0D0B;padding:1px 5px;border-radius:10px;font-weight:700}
+.sub-tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+.sub-tab{padding:6px 14px;border-radius:20px;border:0.5px solid rgba(255,255,255,0.15);background:transparent;color:rgba(255,255,255,0.5);font-size:12px;cursor:pointer;transition:all 0.15s;font-family:Georgia,serif}
+.sub-tab.active{background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.3)}
+.main{max-width:1200px;margin:0 auto;padding:24px}
+.insight-bar{margin-bottom:20px;padding:14px 18px;border-radius:12px;background:rgba(255,255,255,0.04);border:0.5px solid rgba(255,255,255,0.1);display:flex;gap:24px;flex-wrap:wrap}
+.insight-label{font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:rgba(255,255,255,0.4);font-weight:600;margin-bottom:4px}
+.insight-body{font-size:13px;color:rgba(255,255,255,0.8);line-height:1.5}
+.insight-peak{font-size:13px;color:#EF9F27;font-weight:600}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:24px}
+.stat-card{padding:14px 16px;border-radius:12px;background:rgba(255,255,255,0.04);border:0.5px solid rgba(255,255,255,0.08)}
+.stat-label{font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:rgba(255,255,255,0.35);font-weight:600;margin-bottom:6px}
+.stat-val{font-size:18px;font-weight:700;color:#EF9F27;margin-bottom:2px}
+.stat-sub{font-size:11px;color:rgba(255,255,255,0.35)}
+.post-meta{font-size:12px;color:rgba(255,255,255,0.3);margin-bottom:16px}
+.grid{columns:4 240px;column-gap:14px}
+.card{border-radius:14px;overflow:hidden;cursor:pointer;background:#1A1814;border:0.5px solid rgba(255,255,255,0.08);transition:transform 0.2s,border-color 0.2s;margin-bottom:14px;break-inside:avoid;display:inline-block;width:100%}
+.card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,0.2)}
+.card-thumb{position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px}
+.card-thumb-emoji{font-size:44px;filter:drop-shadow(0 4px 12px rgba(0,0,0,0.4))}
+.cat-badge{position:absolute;top:10px;left:10px;color:#fff;font-size:9px;font-weight:700;letter-spacing:0.08em;padding:3px 9px;border-radius:20px;text-transform:uppercase}
+.india-badge{position:absolute;top:10px;right:10px;font-size:11px;background:rgba(0,0,0,0.5);padding:3px 7px;border-radius:20px}
+.format-badge{position:absolute;bottom:40px;right:10px;background:rgba(0,0,0,0.55);color:#EF9F27;font-size:9px;font-weight:700;padding:3px 8px;border-radius:20px}
+.card-overlay{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(to top,rgba(0,0,0,0.88) 0%,transparent 100%);padding:28px 12px 12px}
+.card-title{color:#fff;font-size:13px;font-weight:600;line-height:1.3;margin:0}
+.card-creator{margin:3px 0 0;color:rgba(255,255,255,0.6);font-size:10px}
+.card-body{padding:10px 12px}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+.stat-item{text-align:center}
+.stat-item-label{font-size:9px;color:rgba(255,255,255,0.35);margin-bottom:2px}
+.stat-item-val{font-size:12px;font-weight:700;color:#fff}
+.score-bar-wrap{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.score-bar-track{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,0.1);overflow:hidden}
+.score-bar-fill{height:100%;border-radius:2px}
+.score-num{font-size:10px;font-weight:700;min-width:24px}
+.card-links{display:flex;gap:5px}
+.btn-ig{flex:1;padding:6px 0;border-radius:7px;text-align:center;background:linear-gradient(135deg,#833ab4,#fd1d1d,#fcb045);color:#fff;font-size:10px;font-weight:700;letter-spacing:0.03em;display:block}
+.btn-search{flex:1;padding:6px 0;border-radius:7px;text-align:center;background:rgba(255,255,255,0.06);border:0.5px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.65);font-size:10px;font-weight:600;display:block}
+.btn-ig:hover{opacity:0.85}
+.btn-search:hover{background:rgba(255,255,255,0.12)}
+.expand-toggle{text-align:center;margin-top:7px;font-size:9px;color:rgba(255,255,255,0.25)}
+.expand-panel{display:none;margin-top:10px;border-top:0.5px solid rgba(255,255,255,0.08);padding-top:10px}
+.expand-panel.open{display:block}
+.why-label{font-size:9px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(255,255,255,0.3);font-weight:600;margin-bottom:7px}
+.why-item{display:flex;gap:6px;margin-bottom:6px}
+.why-bullet{font-size:11px;color:#EF9F27;flex-shrink:0}
+.why-tag{font-size:11px;font-weight:600;color:#fff}
+.why-desc{font-size:11px;color:rgba(255,255,255,0.5)}
+.tip-box{margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(239,159,39,0.08);border:0.5px solid rgba(239,159,39,0.25)}
+.tip-text{font-size:10px;color:#FAC775;line-height:1.5}
+.empty{text-align:center;padding:60px 0;color:rgba(255,255,255,0.3)}
+.footer-note{margin-top:40px;padding:18px 22px;border-radius:12px;background:rgba(239,159,39,0.05);border:0.5px solid rgba(239,159,39,0.18)}
+.footer-note-label{font-size:10px;text-transform:uppercase;letter-spacing:0.1em;color:#BA7517;font-weight:700;margin-bottom:5px}
+.footer-note-text{font-size:11px;color:rgba(255,255,255,0.45);line-height:1.6}
+
+/* IDEA GENERATOR */
+.idea-gen{padding:0}
+.idea-header{margin-bottom:24px}
+.idea-header h2{font-size:20px;font-weight:700;color:#fff;margin-bottom:6px}
+.idea-header p{font-size:13px;color:rgba(255,255,255,0.45);line-height:1.5}
+.idea-controls{display:flex;gap:10px;margin-bottom:28px;flex-wrap:wrap;align-items:center}
+.idea-cat-btn{padding:8px 18px;border-radius:20px;border:0.5px solid rgba(255,255,255,0.15);background:transparent;color:rgba(255,255,255,0.5);font-size:12px;cursor:pointer;transition:all 0.15s;font-family:Georgia,serif}
+.idea-cat-btn.active{color:#0E0D0B;font-weight:700;border-color:transparent}
+.idea-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.idea-card{border-radius:14px;background:#1A1814;border:0.5px solid rgba(255,255,255,0.08);padding:18px;transition:border-color 0.2s}
+.idea-card:hover{border-color:rgba(255,255,255,0.18)}
+.idea-num{font-size:10px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:rgba(255,255,255,0.25);margin-bottom:10px}
+.idea-hook{font-size:15px;font-weight:700;color:#fff;line-height:1.4;margin-bottom:10px}
+.idea-format-tag{display:inline-block;font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;margin-bottom:12px;color:#0E0D0B}
+.idea-meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.idea-meta-item{background:rgba(255,255,255,0.03);border-radius:8px;padding:8px 10px;border:0.5px solid rgba(255,255,255,0.06)}
+.idea-meta-label{font-size:9px;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:4px}
+.idea-meta-val{font-size:12px;color:rgba(255,255,255,0.8);line-height:1.4}
+.idea-why{font-size:11px;color:rgba(255,255,255,0.5);line-height:1.5;padding-top:10px;border-top:0.5px solid rgba(255,255,255,0.06)}
+.idea-why strong{color:#EF9F27}
+.gen-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:10px;background:linear-gradient(135deg,#EF9F27,#D85A30);color:#0E0D0B;font-size:13px;font-weight:700;border:none;cursor:pointer;font-family:Georgia,serif;transition:opacity 0.15s}
+.gen-btn:hover{opacity:0.88}
+
+@media(max-width:700px){
+  .grid{columns:1}
+  .idea-grid{grid-template-columns:1fr}
+  .header-top{flex-direction:column;align-items:flex-start}
+  .controls input{width:140px}
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="header-top">
+      <div>
+        <div class="logo">
+          <span class="logo-text">Viral</span>
+          <span class="logo-badge">ATLAS</span>
+        </div>
+        <p class="logo-sub">Instagram Content Intelligence for Creators</p>
+      </div>
+      <div class="controls" id="headerControls">
+        <input type="text" id="searchInput" placeholder="Search posts..." oninput="render()">
+        <select id="sortSelect" onchange="render()">
+          <option value="viral">Sort: Viral Score</option>
+          <option value="views">Sort: Most Views</option>
+          <option value="saves">Sort: Most Saves</option>
+        </select>
+      </div>
+    </div>
+    <div class="tabs-row" id="tabs"></div>
+  </div>
+</header>
+
+<main class="main">
+  <div id="insightBar"></div>
+  <div id="subTabs"></div>
+  <div id="statsGrid" class="stats-grid" style="display:none"></div>
+  <p class="post-meta" id="postMeta"></p>
+  <div id="contentArea"></div>
+  <div class="footer-note" id="footerNote">
+    <p class="footer-note-label">Note on Data</p>
+    <p class="footer-note-text">Representative data based on documented viral patterns from real creators (2023–2025). Instagram's API does not expose public viral metrics. Links open creator profiles on Instagram so you can browse their actual reels. Indian creator section highlights leading voices from India across each niche.</p>
+  </div>
+</main>
+
+<script>
+const CATEGORIES = [
+  {id:"all",      label:"All",        bg:"linear-gradient(135deg,#2C2A26,#4A4640)", color:"#EF9F27"},
+  {id:"travel",   label:"✈️ Travel",  bg:"linear-gradient(135deg,#185FA5,#378ADD)", color:"#378ADD"},
+  {id:"cooking",  label:"🍳 Cooking", bg:"linear-gradient(135deg,#BA7517,#EF9F27)", color:"#EF9F27"},
+  {id:"lifestyle",label:"☀️ Lifestyle",bg:"linear-gradient(135deg,#993556,#D4537E)",color:"#D4537E"},
+  {id:"beauty",   label:"💄 Beauty",  bg:"linear-gradient(135deg,#534AB7,#7F77DD)", color:"#7F77DD"},
+  {id:"wedding",  label:"💍 Wedding", bg:"linear-gradient(135deg,#3B6D11,#639922)", color:"#639922"},
+  {id:"finance",  label:"💰 Finance", bg:"linear-gradient(135deg,#0F6E56,#1D9E75)", color:"#1D9E75"},
+  {id:"other",    label:"🌟 Other",   bg:"linear-gradient(135deg,#993C1D,#D85A30)", color:"#D85A30"},
+  {id:"ideas",    label:"💡 Idea Generator", bg:"linear-gradient(135deg,#26215C,#534AB7)", color:"#7F77DD"},
+];
+
+const CATEGORY_META = {
+  travel:   {insight:"Golden hour + secret locations = 3× saves. Reels beat photos 3:1. Real budget reveals double saves.",peak:"Fri–Sun 6–9pm / Jan, May, Sep"},
+  cooking:  {insight:"Saves = virality. Under-20s recipes get 4× more shares. Overhead angle consistently outperforms all others.",peak:"Sun–Wed 12–2pm"},
+  lifestyle:{insight:"Transformation arcs + controversy drive velocity. Neutral content underperforms. Take a clear stance.",peak:"Mon–Thu 7–9am"},
+  beauty:   {insight:"Trending audio boosts reach 40–60%. Tag every product. Before/after is the highest-converting format.",peak:"Tue–Thu 5–7pm"},
+  wedding:  {insight:"Brides are the #1 saver demo. Budget reveals + emotional reactions beat aesthetic-only content 5:1.",peak:"Sat–Sun 8–10pm"},
+  finance:  {insight:"Highest save-to-like ratio of any niche (8–12 per 100 views). Always anchor with a specific dollar figure.",peak:"Mon–Wed 7–9am"},
+  other:    {insight:"Emotional animal/human content has the highest organic share rate across ALL categories.",peak:"Wed–Fri 6–8pm"},
+};
+
+const IDEAS = {
+  travel:[
+    {hook:"I visited 7 countries on ₹50,000 — here's exactly how",format:"Reel (90s)",angle:"Budget breakdown",why:"Specific number + budget angle = instant save for planners.",caption:"'Save this before your next trip 🌍'",sound:"Lo-fi travel ambient"},
+    {hook:"The hidden beach 3km from Goa's most crowded spot",format:"Reel (30s)",angle:"Secret location",why:"'Hidden' + proximity to known place = curiosity + FOMO.",caption:"'Tag someone who needs to see this 👇'",sound:"Trending indie acoustic"},
+    {hook:"Booking flights at 3am actually works — proof",format:"Carousel (8 slides)",angle:"Travel hack",why:"Contrarian tip + 'proof' = high shares and saves.",caption:"'Save this hack before airlines catch on'",sound:"N/A"},
+    {hook:"What ₹10,000/night Maldives resort actually looks like",format:"Reel (60s)",angle:"Luxury reveal",why:"'Actually looks like' = sets up expectation vs reality = comments.",caption:"'Worth it or skip? Comment below'",sound:"Cinematic ambient"},
+    {hook:"Solo female traveller in Rajasthan — is it safe?",format:"Reel (60s)",angle:"Safety + solo travel",why:"Question format drives comments. Safety = share instinct.",caption:"'Share with a friend planning India solo'",sound:"Rajasthani folk fusion"},
+    {hook:"I slept in a ₹500 hostel vs ₹50,000 resort — same city",format:"Reel (90s)",angle:"Comparison",why:"Side-by-side contrast = debate in comments = reach.",caption:"'Which would you pick? 👇'",sound:"Trending upbeat"},
+    {hook:"Train journey that changed how I travel forever",format:"Reel (45s)",angle:"Emotional story",why:"Transformation narrative + trains = nostalgic shareability.",caption:"'Has a journey ever changed you?'",sound:"Orchestral swell"},
+    {hook:"This village in Meghalaya looks like a painting — 0 tourists",format:"Reel (30s)",angle:"Hidden India",why:"Visual wow factor + '0 tourists' = save before it blows up.",caption:"'Saving this for my bucket list 🌿'",sound:"Nature ambient"},
+    {hook:"5 things no travel blog tells you about Japan",format:"Carousel (10 slides)",angle:"Insider knowledge",why:"'No one tells you' = knowledge gap = saves.",caption:"'Save for your Japan trip'",sound:"N/A"},
+    {hook:"How I extended a tourist visa legally — step by step",format:"Carousel (8 slides)",angle:"Practical guide",why:"Actionable info = highest save rate in travel niche.",caption:"'Share with a fellow traveller'",sound:"N/A"},
+  ],
+  cooking:[
+    {hook:"3-ingredient pasta that takes 10 minutes — no joke",format:"Reel (15s)",angle:"Extreme simplicity",why:"Fewer ingredients = lower barrier = more people try = more shares.",caption:"'Save this for a lazy dinner night 🍝'",sound:"Trending upbeat"},
+    {hook:"Butter chicken that tastes like the restaurant — finally cracked it",format:"Reel (60s)",angle:"Restaurant dupe",why:"'Finally cracked it' = implies previous failures = relatable.",caption:"'Make this weekend and thank me later'",sound:"Bollywood remix"},
+    {hook:"The cutting technique that saves 20 minutes per meal",format:"Reel (30s)",angle:"Pro kitchen hack",why:"Time-saving = immediate utility = saves + shares.",caption:"'Share with someone who hates chopping'",sound:"Fast-paced trending"},
+    {hook:"I made 10 meals from 1 chicken — full breakdown",format:"Carousel (10 slides)",angle:"Budget cooking",why:"Budget + bulk prep = saves from meal planners worldwide.",caption:"'Save this for weekly meal prep'",sound:"N/A"},
+    {hook:"Street-style chaat you can make in 15 minutes at home",format:"Reel (45s)",angle:"Street food dupe",why:"Street food nostalgia + home version = high saves.",caption:"'Tagging my chaat-obsessed friends 👇'",sound:"Desi trending beat"},
+    {hook:"Why your biryani is always dry — the fix",format:"Reel (30s)",angle:"Problem-solving",why:"Negative problem hook ('why your X is wrong') drives massive reach.",caption:"'Save this — game changer'",sound:"Kitchen ambient ASMR"},
+    {hook:"One-pan Korean egg rice that went viral for a reason",format:"Reel (20s)",angle:"Viral recreation",why:"'Viral for a reason' = social proof = algorithm boost.",caption:"'Try this tonight and report back'",sound:"K-pop trending"},
+    {hook:"I tried Gordon Ramsay's scrambled eggs — honest review",format:"Reel (45s)",angle:"Celebrity recipe test",why:"Celebrity name = search traffic + comment debate.",caption:"'Agree? Disagree? Comment 👇'",sound:"Upbeat jazz"},
+    {hook:"5 pantry swaps that make any dish taste expensive",format:"Carousel (8 slides)",angle:"Upgrade hacks",why:"'Taste expensive' = aspirational + actionable = saves.",caption:"'Save before grocery shopping'",sound:"N/A"},
+    {hook:"My dadi's recipe that I'm sharing for the first time",format:"Reel (60s)",angle:"Heritage/emotion",why:"Family recipe + 'first time' = emotional stakes = shares.",caption:"'What recipe do you wish you had from your family?'",sound:"Soft classical"},
+  ],
+  lifestyle:[
+    {hook:"I woke up at 5am for 30 days — what actually happened",format:"Reel (60s)",angle:"Challenge + results",why:"30-day format + controversial wake time = debate + saves.",caption:"'Would you try this? 👇'",sound:"Calm morning ambient"},
+    {hook:"Deleted Instagram for a month. Here's the brutal truth",format:"Reel (45s)",angle:"Digital detox irony",why:"Posting about deleting Instagram = meta tension = shares.",caption:"'Tag someone who needs to hear this'",sound:"Stripped acoustic"},
+    {hook:"The ₹0 habit that changed my productivity completely",format:"Carousel (8 slides)",angle:"Free self-improvement",why:"Free + specific result = broadest possible audience.",caption:"'Save this — no excuses now'",sound:"N/A"},
+    {hook:"My honest apartment tour on a ₹25,000/month salary",format:"Reel (90s)",angle:"Financial transparency",why:"Salary reveal = vulnerable = comments from every income level.",caption:"'Is this realistic in your city?'",sound:"Soft indie"},
+    {hook:"I stopped multitasking for 2 weeks — productivity doubled",format:"Reel (45s)",angle:"Productivity counter-take",why:"Counterintuitive advice = debate + shares.",caption:"'Anyone else tried single-tasking?'",sound:"Focus lo-fi"},
+    {hook:"What my Sunday reset actually looks like — no filter",format:"Reel (60s)",angle:"Authentic routine",why:"'No filter' + 'actually' = authenticity premium = saves.",caption:"'What does your Sunday reset look like?'",sound:"Cosy ambient"},
+    {hook:"The tiny habit that got me reading 30 books a year",format:"Carousel (6 slides)",angle:"Habit stacking",why:"Specific output (30 books) + single habit = credibility.",caption:"'Save + share with a fellow reader'",sound:"N/A"},
+    {hook:"I tracked every rupee I spent for 60 days — raw data",format:"Carousel (10 slides)",angle:"Financial transparency",why:"Raw data + vulnerability = highest comment rate in lifestyle.",caption:"'How much do you actually spend?'",sound:"N/A"},
+    {hook:"Slow living in a fast city — my 6-month experiment",format:"Reel (60s)",angle:"Lifestyle philosophy",why:"Tension between slow + fast city = aspirational + relatable.",caption:"'Is slow living possible where you live?'",sound:"Cinematic slow"},
+    {hook:"My anxiety toolkit — 5 things that actually helped",format:"Carousel (8 slides)",angle:"Mental health + tools",why:"Mental health + actionable list = highest saves in lifestyle.",caption:"'Share with someone who might need this'",sound:"N/A"},
+  ],
+  beauty:[
+    {hook:"Glass skin in 5 minutes using only Indian kitchen ingredients",format:"Reel (30s)",angle:"DIY skincare",why:"Kitchen ingredients = no-cost = maximum reach + saves.",caption:"'Save before you spend on serums 💆‍♀️'",sound:"Trending pop"},
+    {hook:"The drugstore dupe for the SK-II essence — side by side",format:"Reel (45s)",angle:"Luxury dupe",why:"Dual audience: luxury aspirers + budget shoppers = 2× reach.",caption:"'Your wallet will thank you'",sound:"Aesthetic trending"},
+    {hook:"I stopped washing my hair every day — 6-week results",format:"Carousel (8 slides)",angle:"Beauty myth bust",why:"Counterintuitive claim + results = saves + debate.",caption:"'Would you try this?'",sound:"N/A"},
+    {hook:"Beginner makeup routine under ₹1,500 — everything linked",format:"Reel (60s)",angle:"Budget starter kit",why:"Price point + 'everything linked' = shopping intent = saves.",caption:"'Save for your next Nykaa haul'",sound:"Upbeat beauty pop"},
+    {hook:"Why your foundation is oxidising — and the actual fix",format:"Reel (30s)",angle:"Problem diagnosis",why:"Common frustration + solution = immediate saves.",caption:"'Share with someone who struggles with this'",sound:"Trending audio"},
+    {hook:"1 blush, 3 completely different looks — the technique",format:"Reel (45s)",angle:"Multi-use product hack",why:"Efficiency content = highest saves in beauty niche.",caption:"'Save before your next Sephora trip'",sound:"Fun upbeat"},
+    {hook:"I tried the Korean 10-step routine for 30 days — honest",format:"Carousel (10 slides)",angle:"Challenge + results",why:"K-beauty credibility + 30-day = before/after anticipation.",caption:"'Is it actually worth it?'",sound:"N/A"},
+    {hook:"Why Indian skin tones are underserved — and what works",format:"Reel (60s)",angle:"Representation",why:"Representation gap + solution = high shares from Indian audience.",caption:"'Finally content that gets it'",sound:"Desi trending"},
+    {hook:"5-minute no-makeup makeup for the office — all drugstore",format:"Reel (30s)",angle:"Everyday tutorial",why:"Office context = relatable daily use = recurring saves.",caption:"'Save for Monday morning'",sound:"Morning trending"},
+    {hook:"The sunscreen mistake that's making your skin worse",format:"Reel (30s)",angle:"Common mistake",why:"Fear-based hook ('making your skin worse') = immediate stop-scroll.",caption:"'Share with someone who skips sunscreen'",sound:"Alert trending"},
+  ],
+  wedding:[
+    {hook:"Our entire Delhi wedding cost ₹8 lakhs — full breakdown",format:"Carousel (10 slides)",angle:"Budget reveal",why:"Specific budget in high-cost city = massive saves from planners.",caption:"'Save this — proof it's possible'",sound:"N/A"},
+    {hook:"First look reaction that made an entire venue cry",format:"Reel (45s)",angle:"Emotional candid",why:"Crying = universal emotion = share instinct activates.",caption:"'Tag your person 🥺'",sound:"Cinematic no-music"},
+    {hook:"5 wedding decor trends that will look dated in 2 years",format:"Carousel (8 slides)",angle:"Trend forecast",why:"Trend warnings = saves from couples mid-planning.",caption:"'Save before you book your decorator'",sound:"N/A"},
+    {hook:"Bride gets ready in 45 minutes — entire routine",format:"Reel (60s)",angle:"Time efficiency",why:"Time pressure + bridal context = relatable + saves.",caption:"'45 minutes is actually possible 😮'",sound:"Fast upbeat"},
+    {hook:"What nobody tells you about planning an Indian wedding",format:"Carousel (10 slides)",angle:"Insider truth",why:"'Nobody tells you' = knowledge gap = saves + shares.",caption:"'Share with every engaged couple you know'",sound:"N/A"},
+    {hook:"₹500 mandap flowers vs ₹50,000 — spot the difference",format:"Reel (30s)",angle:"Budget comparison",why:"Price reveal with visual = comment debate + saves.",caption:"'Can you tell which is which?'",sound:"Suspense trending"},
+    {hook:"Groom cries seeing bride — uncut, no music",format:"Reel (30s)",angle:"Raw emotion",why:"No music = raw audio = feels more real = 2× emotion response.",caption:"'True love 🤍'",sound:"No music"},
+    {hook:"Mehendi design that went viral for good reason",format:"Reel (20s)",angle:"Visual craft",why:"Close-up craft reels have the highest watch-through rate.",caption:"'Save for your mehendi inspo 🌸'",sound:"Trending classical fusion"},
+    {hook:"How to find your wedding photographer without getting scammed",format:"Carousel (8 slides)",angle:"Practical guide",why:"Fear of scam + high stakes = saves before big decision.",caption:"'Share with every bride-to-be'",sound:"N/A"},
+    {hook:"Our intimate 20-person wedding — why we don't regret it",format:"Reel (60s)",angle:"Micro wedding story",why:"Counter to big Indian wedding norm = comment debate + shares.",caption:"'Big wedding vs small — which would you choose?'",sound:"Soft acoustic"},
+  ],
+  finance:[
+    {hook:"I invested ₹5,000/month at 22 — what it's worth at 35",format:"Carousel (8 slides)",angle:"Compounding story",why:"Age-specific + specific amount = maximum relatability.",caption:"'Save — future you will thank present you'",sound:"N/A"},
+    {hook:"The SIP mistake costing Indians lakhs — quietly",format:"Reel (45s)",angle:"Common error reveal",why:"'Quietly' + loss framing = fear trigger = immediate saves.",caption:"'Share with every SIP investor you know'",sound:"Alert tone"},
+    {hook:"My salary progression from ₹18K to ₹3L/month — 6 years",format:"Carousel (10 slides)",angle:"Personal income story",why:"Salary reveal = vulnerable + aspirational = highest comments.",caption:"'What was your biggest salary jump?'",sound:"N/A"},
+    {hook:"Credit card points that paid for my Europe trip — how",format:"Reel (60s)",angle:"Points hacking",why:"Free travel via points = aspirational + actionable = saves.",caption:"'Save — game changer for travellers'",sound:"Upbeat"},
+    {hook:"Why your FD is actually losing you money — explained simply",format:"Reel (45s)",angle:"Counter-intuitive finance",why:"FD = trusted by older Indians = counter-take = debate.",caption:"'Show this to your parents'",sound:"Explainer ambient"},
+    {hook:"I tracked every expense for 90 days — what I found shocked me",format:"Carousel (10 slides)",angle:"Spending audit",why:"90-day = commitment = credibility. Raw data = saves.",caption:"'Would you do this for 30 days?'",sound:"N/A"},
+    {hook:"The difference between rich and wealthy — nobody explains this",format:"Reel (45s)",angle:"Conceptual clarity",why:"Distinction content = shareable insight = saves.",caption:"'Share with someone who needs to hear this'",sound:"Thoughtful ambient"},
+    {hook:"₹10,000 emergency fund vs ₹1L — which protects you?",format:"Carousel (6 slides)",angle:"Decision framework",why:"Specific amounts + decision framing = saves from planners.",caption:"'Save this for your financial planning'",sound:"N/A"},
+    {hook:"How I cleared ₹8L debt in 18 months on a ₹45K salary",format:"Carousel (10 slides)",angle:"Debt payoff story",why:"Specific numbers + salary reveal = maximum credibility.",caption:"'Share with someone in debt'",sound:"N/A"},
+    {hook:"The 1% rule for buying anything over ₹10,000",format:"Reel (30s)",angle:"Decision heuristic",why:"Simple named rule = saveable + shareable forever.",caption:"'Save this — life-changing rule'",sound:"Clean notification tone"},
+  ],
+  other:[
+    {hook:"Street dog I fed every day for 6 months — final update",format:"Reel (60s)",angle:"Ongoing story payoff",why:"Story arc completion = dopamine + share instinct.",caption:"'Following this journey was worth it 🐾'",sound:"Heartwarming ambient"},
+    {hook:"I learned one new skill every week for a year — results",format:"Carousel (10 slides)",angle:"Challenge + results",why:"52 skills = incredible commitment = aspirational saves.",caption:"'Save for your own year of learning'",sound:"N/A"},
+    {hook:"Small act of kindness caught on camera — watch till end",format:"Reel (30s)",angle:"Positive viral",why:"'Watch till end' + kindness = highest share rate content.",caption:"'Share to spread this 💛'",sound:"Uplifting instrumental"},
+    {hook:"My morning in a village with no electricity — beautiful",format:"Reel (45s)",angle:"Simple life contrast",why:"Urban audience craving simplicity = aspirational saves.",caption:"'Which life would you choose?'",sound:"Nature ambient"},
+    {hook:"Local artisan's craft that almost went extinct — saved",format:"Reel (60s)",angle:"Culture preservation",why:"Near-extinction + save = emotional stakes + shares.",caption:"'Share to support Indian craft 🙏'",sound:"Folk instrumental"},
+    {hook:"Chai tapri chat with a 90-year-old — wisdom worth sharing",format:"Reel (60s)",angle:"Intergenerational wisdom",why:"Elderly wisdom + casual setting = authentic = high shares.",caption:"'What would you ask them?'",sound:"Street ambient"},
+    {hook:"1 crore views on my first reel — what I did differently",format:"Carousel (8 slides)",angle:"Creator transparency",why:"Behind-the-success reveal = every creator saves this.",caption:"'Save if you're trying to grow on IG'",sound:"N/A"},
+    {hook:"Books that changed how I see money, time, and people",format:"Carousel (10 slides)",angle:"Multi-category book list",why:"Broad value topics = widest possible save demographic.",caption:"'Save — add to your reading list'",sound:"N/A"},
+    {hook:"Reaction of slum kids seeing ocean for first time",format:"Reel (45s)",angle:"Pure emotion",why:"First-time experience + children = maximum emotional response.",caption:"'Share to bring a smile today'",sound:"Wonder ambient"},
+    {hook:"Why I quit a 9-5 and moved to a village — 1 year later",format:"Reel (90s)",angle:"Life reset story",why:"Anti-conventional choice + honest update = comment storm.",caption:"'Would you ever do this?'",sound:"Acoustic storytelling"},
+  ],
+};
+
+const POSTS = [
+  // ─── TRAVEL GLOBAL ───
+  {id:1,category:"travel",region:"global",height:280,creator:"@earthpix",handle:"earthpix",title:"Golden Hour at Santorini Cliffs",gradient:"linear-gradient(160deg,#185FA5 0%,#0F6E56 100%)",icon:"🌅",views:"48.2M",likes:"3.1M",comments:"42K",saves:"890K",viralScore:98,format:"Reel 15s",why:[{tag:"Perfect Timing",desc:"Posted Fri 7–9pm when travel dreaming peaks"},{tag:"Color Pop",desc:"Blue dome + golden light = dopamine trigger"},{tag:"Aspirational Hook",desc:"Caption: 'Save for your bucket list'"}],tip:"Shoot during golden hour — engagement is 3× higher with warm light."},
+  {id:2,category:"travel",region:"global",height:240,creator:"@kara_and_nate",handle:"kara_and_nate",title:"Living in a Van for 30 Days — Real Costs",gradient:"linear-gradient(160deg,#378ADD 0%,#BA7517 100%)",icon:"🚐",views:"22.1M",likes:"1.7M",comments:"44K",saves:"780K",viralScore:94,format:"Reel 90s",why:[{tag:"Transparency Hook",desc:"Showing real costs = trust = saves"},{tag:"30-Day Challenge",desc:"Time-bound formats get 2× completion"},{tag:"Lifestyle Fantasy",desc:"Vanlife = freedom escapism"}],tip:"Add real cost numbers — 'This trip cost $847' drives 3× more saves."},
+  {id:3,category:"travel",region:"global",height:260,creator:"@gypsea_lust",handle:"gypsea_lust",title:"Hidden Temples of Kyoto No One Visits",gradient:"linear-gradient(160deg,#185FA5 0%,#3B6D11 100%)",icon:"🏯",views:"31.5M",likes:"2.3M",comments:"37K",saves:"1.6M",viralScore:96,format:"Reel 60s",why:[{tag:"Secret Hook",desc:"'No one visits' = exclusivity = instant save"},{tag:"List Format",desc:"5 spots shown = multiple ideas in one reel"},{tag:"Off-Season Post",desc:"January = peak travel planning intent"}],tip:"Use 'hidden' or 'secret' — it doubles saves versus standard location posts."},
+  {id:4,category:"travel",region:"global",height:300,creator:"@expertvagabond",handle:"expertvagabond",title:"Backpacking Southeast Asia on $25/Day",gradient:"linear-gradient(160deg,#0F6E56 0%,#378ADD 100%)",icon:"🎒",views:"18.4M",likes:"1.3M",comments:"29K",saves:"2.1M",viralScore:93,format:"Carousel 12 slides",why:[{tag:"Budget Anchor",desc:"$25/day = extremely specific + achievable"},{tag:"Region Breadth",desc:"Southeast Asia covers 11 countries = wide audience"},{tag:"Reference Save",desc:"Budget guides are saved and revisited repeatedly"}],tip:"Budget travel carousels are saved 3× more than any other travel format."},
+  {id:5,category:"travel",region:"global",height:270,creator:"@doyoutravel",handle:"doyoutravel",title:"Maldives Overwater Villa — Is It Worth It?",gradient:"linear-gradient(160deg,#1D9E75 0%,#185FA5 100%)",icon:"🌊",views:"29.8M",likes:"2.1M",comments:"55K",saves:"740K",viralScore:95,format:"Reel 60s",why:[{tag:"'Is It Worth It'",desc:"Question hook triggers opinion-sharing in comments"},{tag:"Luxury Aspiration",desc:"Maldives = bucket list destination for most"},{tag:"Honest Review",desc:"Honest verdict = trust = shares from planning community"}],tip:"Ask a direct question in your hook — comment count goes up 60%."},
+  {id:6,category:"travel",region:"global",height:250,creator:"@thewayfaress",handle:"thewayfaress",title:"Solo Female Travel in Morocco — Real Talk",gradient:"linear-gradient(160deg,#D85A30 0%,#BA7517 100%)",icon:"🧕",views:"24.6M",likes:"1.8M",comments:"61K",saves:"1.2M",viralScore:94,format:"Reel 90s",why:[{tag:"Safety Question",desc:"Safety content triggers protective share instinct"},{tag:"Solo Female Niche",desc:"Underserved demo that saves + shares heavily"},{tag:"Real Talk Frame",desc:"'Real talk' = lower polish = higher authenticity premium"}],tip:"Safety-focused travel content is shared 4× more because people tag their friends."},
+  {id:7,category:"travel",region:"global",height:260,creator:"@hummusbird",handle:"hummusbird",title:"Train Across Europe for €200 — The Route",gradient:"linear-gradient(160deg,#534AB7 0%,#185FA5 100%)",icon:"🚂",views:"15.2M",likes:"1.1M",comments:"22K",saves:"1.8M",viralScore:92,format:"Carousel 10 slides",why:[{tag:"Ultra-specific Price",desc:"€200 across Europe = unbelievable + believable"},{tag:"Route Map",desc:"Maps in carousels = reference saves"},{tag:"Nostalgia",desc:"Train travel = romantic = shareworthy"}],tip:"Include a map slide in travel carousels — saves jump by 40%."},
+  // ─── TRAVEL INDIA ───
+  {id:8,category:"travel",region:"india",height:280,creator:"@bruised_passports",handle:"bruised_passports",title:"7 Days in Ladakh Under ₹25,000 — Full Itinerary",gradient:"linear-gradient(160deg,#185FA5 0%,#993C1D 100%)",icon:"🏔️",views:"19.4M",likes:"1.4M",comments:"38K",saves:"2.3M",viralScore:96,format:"Carousel 10 slides",why:[{tag:"Budget Specific",desc:"₹25,000 for Ladakh = extremely specific + saves as reference"},{tag:"India-First",desc:"Domestic travel content surging post-pandemic"},{tag:"Itinerary Format",desc:"Day-by-day = reference save = revisited constantly"}],tip:"Domestic India budget itineraries are the highest-saved travel content in India right now."},
+  {id:9,category:"travel",region:"india",height:260,creator:"@thetravellingtomboy",handle:"thetravellingtomboy",title:"Northeast India Is Underrated — Here's Why",gradient:"linear-gradient(160deg,#0F6E56 0%,#534AB7 100%)",icon:"🌿",views:"12.8M",likes:"950K",comments:"24K",saves:"1.7M",viralScore:94,format:"Reel 60s",why:[{tag:"Underdog Region",desc:"Northeast India = curiosity from non-NE Indians"},{tag:"'Why' Hook",desc:"Explaining underrated = authority positioning"},{tag:"Visual Contrast",desc:"Lush green vs expected arid = stop-scroll"}],tip:"'Underrated' destinations in India consistently outperform famous ones in saves."},
+  {id:10,category:"travel",region:"india",height:300,creator:"@iambackpacker",handle:"iambackpacker",title:"Solo Trip to Spiti Valley — What No Blog Tells You",gradient:"linear-gradient(160deg,#378ADD 0%,#1D9E75 100%)",icon:"⛰️",views:"16.7M",likes:"1.2M",comments:"31K",saves:"2.1M",viralScore:95,format:"Reel 90s",why:[{tag:"Anti-Blog Hook",desc:"'No blog tells you' = information gap = saves"},{tag:"Solo Frame",desc:"Solo India travel = aspirational for urban youth"},{tag:"Spiti Aesthetic",desc:"Dramatic landscape = stop-scroll visual"}],tip:"'What no one tells you about [destination]' is the highest-performing hook in Indian travel."},
+  {id:11,category:"travel",region:"india",height:250,creator:"@parnian_alizadeh",handle:"localsamosatravels",title:"Living Like a Local in Varanasi for ₹500/Day",gradient:"linear-gradient(160deg,#D85A30 0%,#BA7517 100%)",icon:"🪔",views:"11.3M",likes:"840K",comments:"19K",saves:"1.4M",viralScore:91,format:"Reel 60s",why:[{tag:"Ultra-low Budget",desc:"₹500/day in Varanasi = credible + aspirational"},{tag:"'Local' Frame",desc:"Local experience > tourist experience = share-worthy"},{tag:"Spiritual Aesthetic",desc:"Varanasi visuals = universally compelling"}],tip:"'Living like a local' framing gets 2× comments because people share tips."},
+  // ─── COOKING GLOBAL ───
+  {id:12,category:"cooking",region:"global",height:260,creator:"@tasty",handle:"tasty",title:"One-Pan Garlic Butter Salmon",gradient:"linear-gradient(160deg,#BA7517 0%,#993C1D 100%)",icon:"🍳",views:"62.1M",likes:"4.8M",comments:"78K",saves:"2.1M",viralScore:99,format:"Reel 15s",why:[{tag:"Overhead Angle",desc:"Bird's eye reveals full dish — most saved angle"},{tag:"15-Second Rule",desc:"Entire recipe in 15s = no fluff"},{tag:"Algorithm Gold",desc:"2.1M saves pushed this to Explore"}],tip:"Show the final dish in the FIRST frame — don't bury the payoff."},
+  {id:13,category:"cooking",region:"global",height:280,creator:"@bonappetit",handle:"bonappetit",title:"3-Ingredient Pasta That Broke the Internet",gradient:"linear-gradient(160deg,#EF9F27 0%,#D85A30 100%)",icon:"🍝",views:"71.4M",likes:"5.6M",comments:"92K",saves:"4.2M",viralScore:100,format:"Reel 20s",why:[{tag:"Curiosity Gap",desc:"'Broke the internet' = FOMO activation"},{tag:"Extreme Simplicity",desc:"3 ingredients = lowest barrier = most shares"},{tag:"Cross-Platform",desc:"TikTok → IG repost = 2nd wave traffic"}],tip:"Reduce ingredient count. Simpler recipe = more people try = more shares."},
+  {id:14,category:"cooking",region:"global",height:240,creator:"@gordonramsay",handle:"gordonramsay",title:"The Perfect Scrambled Eggs — Finally Explained",gradient:"linear-gradient(160deg,#993C1D 0%,#EF9F27 100%)",icon:"🥚",views:"44.8M",likes:"3.5M",comments:"88K",saves:"1.9M",viralScore:97,format:"Reel 45s",why:[{tag:"Authority Creator",desc:"Gordon's name = instant trust + search traffic"},{tag:"Simple Dish",desc:"Everyone makes eggs = everyone has an opinion = comments"},{tag:"'Finally'",desc:"'Finally explained' = implies all prior attempts failed"}],tip:"The more familiar the dish, the more controversy. Basic food = biggest debates."},
+  {id:15,category:"cooking",region:"global",height:260,creator:"@nytcooking",handle:"nytcooking",title:"Caramelised Onions — The Correct Way (It's Not 10 Mins)",gradient:"linear-gradient(160deg,#BA7517 0%,#3B6D11 100%)",icon:"🧅",views:"38.2M",likes:"2.9M",comments:"102K",saves:"3.4M",viralScore:98,format:"Reel 60s",why:[{tag:"Myth-Busting",desc:"'Not 10 mins' contradicts every recipe ever = stop-scroll"},{tag:"103K Comments",desc:"Controversy over onion timing = internet food debate"},{tag:"Universal Recipe",desc:"Onions in literally every cuisine = global relevance"}],tip:"Pick a cooking 'rule' everyone gets wrong and correct it. Best comment-generator in food."},
+  {id:16,category:"cooking",region:"global",height:280,creator:"@ottolenghi",handle:"ottolenghi",title:"5-Ingredient Roasted Cauliflower That Tastes Incredible",gradient:"linear-gradient(160deg,#639922 0%,#EF9F27 100%)",icon:"🥦",views:"19.6M",likes:"1.4M",comments:"23K",saves:"2.7M",viralScore:92,format:"Reel 30s",why:[{tag:"Vegetable Hero",desc:"Humble vegetable made luxurious = broad appeal"},{tag:"5-Ingredient",desc:"Low barrier = high save rate"},{tag:"'Incredible'",desc:"Strong adjective = sets expectation = recreations = UGC"}],tip:"Elevating humble vegetables performs better than luxury ingredients — more people try it."},
+  {id:17,category:"cooking",region:"global",height:250,creator:"@seriouseats",handle:"seriouseats",title:"The Science of the Perfect Burger Crust",gradient:"linear-gradient(160deg,#D85A30 0%,#BA7517 100%)",icon:"🍔",views:"26.4M",likes:"2.0M",comments:"41K",saves:"1.8M",viralScore:93,format:"Reel 45s",why:[{tag:"Science Angle",desc:"Food science = credibility + shareability"},{tag:"Burger Hook",desc:"Burgers = near-universal food = maximum audience"},{tag:"'Perfect'",desc:"'Perfect' implies benchmark = people try + debate"}],tip:"Add a science reason behind your technique — it doubles shares because people want to explain it."},
+  // ─── COOKING INDIA ───
+  {id:18,category:"cooking",region:"india",height:280,creator:"@hebbarskitchen",handle:"hebbarskitchen",title:"Perfect Butter Chicken Without Cream",gradient:"linear-gradient(160deg,#D85A30 0%,#EF9F27 100%)",icon:"🍛",views:"34.6M",likes:"2.6M",comments:"54K",saves:"3.1M",viralScore:97,format:"Reel 60s",why:[{tag:"'Without Cream'",desc:"Healthier version of beloved dish = saves from health-conscious"},{tag:"Indian Diaspora",desc:"NRIs cook Indian food = global Indian audience"},{tag:"Authoritative Creator",desc:"Hebbar's Kitchen = trusted brand = reposts"}],tip:"'Healthier version of classic' content is the fastest-growing food niche in India."},
+  {id:19,category:"cooking",region:"india",height:260,creator:"@chefranveer",handle:"chefranveer",title:"Restaurant-Style Dal Makhani in 30 Minutes",gradient:"linear-gradient(160deg,#993C1D 0%,#BA7517 100%)",icon:"🫕",views:"28.3M",likes:"2.1M",comments:"47K",saves:"2.4M",viralScore:95,format:"Reel 45s",why:[{tag:"Restaurant Dupe",desc:"'Restaurant-style at home' = primary motivation for Indian food content"},{tag:"Time Constraint",desc:"30 minutes = believable + motivating"},{tag:"Beloved Dish",desc:"Dal makhani = pan-India favourite = maximum audience"}],tip:"'Restaurant-style at home' is the #1 hook in Indian cooking content — use it always."},
+  {id:20,category:"cooking",region:"india",height:240,creator:"@cookingshooking",handle:"cookingshooking",title:"5 Breakfast Dishes Under ₹30 — Full Recipes",gradient:"linear-gradient(160deg,#EF9F27 0%,#639922 100%)",icon:"🥞",views:"21.7M",likes:"1.6M",comments:"38K",saves:"2.9M",viralScore:94,format:"Carousel 10 slides",why:[{tag:"Extreme Budget",desc:"₹30/dish = credible Indian budget = saves from students"},{tag:"Breakfast Category",desc:"Daily meal = daily reference = revisited saves"},{tag:"Multiple Recipes",desc:"5 dishes = 5 reasons to save"}],tip:"Student-budget content in India gets shared by parents to students — built-in 2× audience."},
+  {id:21,category:"cooking",region:"india",height:270,creator:"@yummytummyaarthi",handle:"yummytummyaarthi",title:"Dadi's Rasam Recipe — The Only One You'll Ever Need",gradient:"linear-gradient(160deg,#D85A30 0%,#993C1D 100%)",icon:"🥣",views:"16.4M",likes:"1.2M",comments:"29K",saves:"1.8M",viralScore:91,format:"Reel 60s",why:[{tag:"Heritage Emotion",desc:"Grandma's recipe = emotional trigger = shares"},{tag:"'Only One You'll Need'",desc:"Definitive framing = saves as reference"},{tag:"South Indian Reach",desc:"Rasam = pan-South Indian comfort food"}],tip:"Heritage recipe content generates the most heartfelt comments — algorithm rewards engagement quality."},
+  // ─── LIFESTYLE GLOBAL ───
+  {id:22,category:"lifestyle",region:"global",height:280,creator:"@lavendaire",handle:"lavendaire",title:"Digital Detox for 7 Days — What I Learned",gradient:"linear-gradient(160deg,#993556 0%,#0F6E56 100%)",icon:"🌱",views:"16.4M",likes:"1.2M",comments:"23K",saves:"880K",viralScore:90,format:"Reel 90s",why:[{tag:"Ironic Platform",desc:"Detox content ON Instagram = meta tension"},{tag:"7-Day Container",desc:"Week = familiar + achievable"},{tag:"Lesson Format",desc:"'What I learned' promises value"}],tip:"Self-improvement challenges with a time box consistently outperform open-ended advice."},
+  {id:23,category:"lifestyle",region:"global",height:300,creator:"@minimalismco",handle:"minimalismco",title:"Morning Routine That Changed My Life",gradient:"linear-gradient(160deg,#993556 0%,#534AB7 100%)",icon:"☀️",views:"29.4M",likes:"1.9M",comments:"31K",saves:"1.4M",viralScore:95,format:"Reel 45s",why:[{tag:"Transformation Arc",desc:"'Changed my life' = irresistible claim"},{tag:"6am Aesthetic",desc:"Muted neutrals + soft light = aspirational"},{tag:"Comment Magnet",desc:"'What's your ritual?' = 31K replies"}],tip:"Use Before → System → After structure. Works every single time."},
+  {id:24,category:"lifestyle",region:"global",height:260,creator:"@_alexearley",handle:"_alexearley",title:"I Quit My $200K Job — Here's What Happened",gradient:"linear-gradient(160deg,#D4537E 0%,#BA7517 100%)",icon:"💼",views:"44.6M",likes:"3.7M",comments:"112K",saves:"1.9M",viralScore:97,format:"Reel 60s",why:[{tag:"Taboo Topic",desc:"Quitting high salary = controversial"},{tag:"Open Loop",desc:"'What happened?' = can't be left unanswered"},{tag:"Comment Debate",desc:"112K comments = algorithm jet fuel"}],tip:"Posts that divide opinion drive 4× more comments. Never be neutral."},
+  {id:25,category:"lifestyle",region:"global",height:250,creator:"@mattdavella",handle:"mattdavella",title:"I Bought Nothing New for 1 Year",gradient:"linear-gradient(160deg,#2C2A26 0%,#534AB7 100%)",icon:"🛍️",views:"31.2M",likes:"2.4M",comments:"67K",saves:"1.6M",viralScore:95,format:"Reel 90s",why:[{tag:"Extreme Commitment",desc:"1 year = extreme = aspirational + scary"},{tag:"Anti-Consumer",desc:"Goes against current culture = debate"},{tag:"Minimalism Hook",desc:"Minimalism audience = highest save rate in lifestyle"}],tip:"Extreme time commitments (30 days, 6 months, 1 year) signal seriousness = trust = saves."},
+  {id:26,category:"lifestyle",region:"global",height:270,creator:"@muchelleb",handle:"muchelleb",title:"Stop Saying You're Busy — You're Just Avoiding",gradient:"linear-gradient(160deg,#D4537E 0%,#993556 100%)",icon:"⏰",views:"22.7M",likes:"1.7M",comments:"84K",saves:"1.1M",viralScore:93,format:"Reel 45s",why:[{tag:"Confrontational Hook",desc:"Direct accusation = immediate emotional response"},{tag:"Universal Truth",desc:"Everyone relates to avoidance"},{tag:"Share-to-call-out",desc:"People share to send a message to someone"}],tip:"Confrontational lifestyle content generates 3× more shares because people send it to friends."},
+  {id:27,category:"lifestyle",region:"global",height:260,creator:"@theminimalists",handle:"theminimalists",title:"The 20/20 Rule for Decluttering — Changes Everything",gradient:"linear-gradient(160deg,#4A4640 0%,#534AB7 100%)",icon:"📦",views:"17.8M",likes:"1.3M",comments:"28K",saves:"2.2M",viralScore:92,format:"Carousel 8 slides",why:[{tag:"Named Rule",desc:"20/20 rule = saveable + shareable forever"},{tag:"Declutter Hook",desc:"Decluttering content peaks Jan + Sep"},{tag:"'Everything'",desc:"'Changes everything' = strong promise = clicks"}],tip:"Named frameworks and rules are saved 4× more than general advice."},
+  // ─── LIFESTYLE INDIA ───
+  {id:28,category:"lifestyle",region:"india",height:280,creator:"@niharika_nm",handle:"niharika_nm",title:"Being a Woman in India in 2024 — Honest Conversation",gradient:"linear-gradient(160deg,#993556 0%,#D4537E 100%)",icon:"👩",views:"18.9M",likes:"1.4M",comments:"76K",saves:"920K",viralScore:94,format:"Reel 60s",why:[{tag:"Representation",desc:"Indian woman's voice = saves + shares from Indian women"},{tag:"2024 Context",desc:"Year-specific = feels current + urgent"},{tag:"Comment Storm",desc:"76K comments across all perspectives"}],tip:"Indian lifestyle creators who take positions on women's issues get 4× more shares from female audience."},
+  {id:29,category:"lifestyle",region:"india",height:260,creator:"@prajakta_koli",handle:"prajakta_koli",title:"My 20s vs My 30s — What Changed Everything",gradient:"linear-gradient(160deg,#D4537E 0%,#534AB7 100%)",icon:"🌸",views:"24.3M",likes:"1.8M",comments:"59K",saves:"1.3M",viralScore:95,format:"Reel 60s",why:[{tag:"Decade Milestone",desc:"20s vs 30s = relatable to every age"},{tag:"Vulnerable Storytelling",desc:"Real change = authentic = shares"},{tag:"Milestone Saves",desc:"People approaching 30 save this in advance"}],tip:"Decade-reflection content peaks around New Year and birthdays — time it strategically."},
+  {id:30,category:"lifestyle",region:"india",height:250,creator:"@komal_pandey",handle:"komal_pandey",title:"Dressing Well on ₹5,000 — Monthly Challenge",gradient:"linear-gradient(160deg,#7F77DD 0%,#D4537E 100%)",icon:"👗",views:"21.6M",likes:"1.6M",comments:"44K",saves:"2.1M",viralScore:94,format:"Carousel 10 slides",why:[{tag:"Indian Budget",desc:"₹5,000 = real middle-class Indian budget"},{tag:"Fashion + Finance",desc:"Rare intersection of two high-save niches"},{tag:"Challenge Format",desc:"Monthly challenge = accountability + return viewers"}],tip:"Budget fashion content in India reaches students, working professionals, and parents simultaneously."},
+  {id:31,category:"lifestyle",region:"india",height:270,creator:"@beerbiceps",handle:"beerbiceps",title:"Why Indian Men Don't Talk About Mental Health",gradient:"linear-gradient(160deg,#2C2A26 0%,#993556 100%)",icon:"🧠",views:"29.4M",likes:"2.2M",comments:"89K",saves:"1.6M",viralScore:96,format:"Reel 90s",why:[{tag:"Taboo Topic India",desc:"Mental health + Indian men = underexplored = viral"},{tag:"Authority Creator",desc:"BeerBiceps = trusted voice for young Indian men"},{tag:"89K Comments",desc:"Vulnerable topic = comment outpouring"}],tip:"Mental health content targeting Indian men has 10× the engagement of general wellness content in India."},
+  // ─── BEAUTY GLOBAL ───
+  {id:32,category:"beauty",region:"global",height:260,creator:"@nyxcosmetics",handle:"nyxcosmetics",title:"5-Min Dewy Glass Skin Tutorial",gradient:"linear-gradient(160deg,#534AB7 0%,#D4537E 100%)",icon:"💄",views:"41.7M",likes:"3.4M",comments:"55K",saves:"1.7M",viralScore:97,format:"Reel 60s",why:[{tag:"Before/After",desc:"Split reveal = massive share rate"},{tag:"Product Tag",desc:"Tagged = shoppable = brand reposts"},{tag:"Trending Sound",desc:"Used audio at 4.2M uses that week"}],tip:"Always use the trending audio from that week's top 10 — reach jumps 40–60%."},
+  {id:33,category:"beauty",region:"global",height:280,creator:"@desiperkins",handle:"desiperkins",title:"No-Makeup Makeup: The Quiet Luxury Look",gradient:"linear-gradient(160deg,#7F77DD 0%,#D4537E 100%)",icon:"✨",views:"19.8M",likes:"1.4M",comments:"29K",saves:"990K",viralScore:92,format:"Carousel + Reel",why:[{tag:"Trend Surfing",desc:"'Quiet luxury' was in the zeitgeist"},{tag:"Approachable",desc:"Natural look lowers intimidation"},{tag:"Dupe Mention",desc:"Budget dupes = mass market unlock"}],tip:"Mention dupes AND luxury options — you capture two audiences in one post."},
+  {id:34,category:"beauty",region:"global",height:250,creator:"@hindash",handle:"hindash",title:"The One-Product Makeup Look Everyone's Missing",gradient:"linear-gradient(160deg,#D4537E 0%,#7F77DD 100%)",icon:"💋",views:"28.4M",likes:"2.1M",comments:"38K",saves:"1.5M",viralScore:94,format:"Reel 45s",why:[{tag:"'Everyone's Missing'",desc:"Implies viewer is behind — urgency trigger"},{tag:"Efficiency",desc:"One product = minimum effort = maximum saves"},{tag:"Artistry",desc:"Hindash's artistic approach = highly shareable"}],tip:"Single-product tutorials save 2× more because the barrier to try is almost zero."},
+  {id:35,category:"beauty",region:"global",height:270,creator:"@james.welsh",handle:"james.welsh",title:"Men's Skincare Routine That Actually Works",gradient:"linear-gradient(160deg,#185FA5 0%,#534AB7 100%)",icon:"🧴",views:"22.9M",likes:"1.7M",comments:"44K",saves:"1.4M",viralScore:93,format:"Reel 60s",why:[{tag:"Male Audience",desc:"Men's skincare = fast-growing underserved niche"},{tag:"'Actually Works'",desc:"Sets up expectation of previous failures"},{tag:"Product Clarity",desc:"Clear product list = saves as shopping reference"}],tip:"Men's skincare is the fastest-growing beauty sub-niche — huge white space opportunity."},
+  {id:36,category:"beauty",region:"global",height:240,creator:"@hindash",handle:"marianna_hewitt",title:"Skincare Ingredients You Should Never Mix",gradient:"linear-gradient(160deg,#993556 0%,#534AB7 100%)",icon:"⚗️",views:"34.7M",likes:"2.6M",comments:"48K",saves:"4.1M",viralScore:98,format:"Carousel 8 slides",why:[{tag:"Fear Hook",desc:"'Should never mix' = skin damage fear = save immediately"},{tag:"Reference Value",desc:"Rule-based = referred back to before every routine"},{tag:"4.1M Saves",desc:"One of the highest-saved beauty posts ever recorded"}],tip:"Skincare safety content gets 5× more saves than tutorial content — fear of damage drives saving."},
+  // ─── BEAUTY INDIA ───
+  {id:37,category:"beauty",region:"india",height:270,creator:"@shreya_jain10",handle:"shreya_jain10",title:"Affordable Skincare Routine Under ₹500 — Dermat Approved",gradient:"linear-gradient(160deg,#7F77DD 0%,#993556 100%)",icon:"🌿",views:"27.4M",likes:"2.0M",comments:"49K",saves:"3.2M",viralScore:96,format:"Carousel 10 slides",why:[{tag:"₹500 Hook",desc:"Achievable budget for every Indian = widest audience"},{tag:"Dermat Approved",desc:"Medical credential = trust = saves"},{tag:"Indian Skin Context",desc:"Formulated for Indian skin = saves from Indians globally"}],tip:"'Dermat approved' or any medical credibility tag doubles save rate in Indian beauty content."},
+  {id:38,category:"beauty",region:"india",height:250,creator:"@debasreebaniofficial",handle:"debasreebaniofficial",title:"Bengali Bridal Makeup — Full Tutorial",gradient:"linear-gradient(160deg,#D4537E 0%,#EF9F27 100%)",icon:"👰",views:"18.6M",likes:"1.4M",comments:"32K",saves:"2.1M",viralScore:93,format:"Reel 90s",why:[{tag:"Regional Identity",desc:"Bengali bridal = Bengali community + curious non-Bengalis"},{tag:"Long-Form Works",desc:"Full tutorial = complete value = full watch"},{tag:"Wedding Crossover",desc:"Beauty + wedding = double save audience"}],tip:"Regional wedding makeup content taps two audiences: that community + curious outsiders."},
+  {id:39,category:"beauty",region:"india",height:260,creator:"@namrata_soni",handle:"namrata_soni",title:"What Bollywood MUA Secrets Look Like in Real Life",gradient:"linear-gradient(160deg,#993556 0%,#EF9F27 100%)",icon:"🎬",views:"22.1M",likes:"1.6M",comments:"41K",saves:"1.8M",viralScore:94,format:"Reel 60s",why:[{tag:"Bollywood Credibility",desc:"MUA to stars = authority + aspiration"},{tag:"'Real Life'",desc:"Behind-the-scenes = feels exclusive"},{tag:"Name Recognition",desc:"Creator known = search traffic"}],tip:"Behind-the-scenes Bollywood content gets 3× more shares than standard beauty tutorials in India."},
+  // ─── WEDDING GLOBAL ───
+  {id:40,category:"wedding",region:"global",height:290,creator:"@stylemepretty",handle:"stylemepretty",title:"Bride's First Look Reaction — Raw Emotion",gradient:"linear-gradient(160deg,#3B6D11 0%,#639922 100%)",icon:"💍",views:"18.9M",likes:"1.5M",comments:"24K",saves:"560K",viralScore:93,format:"Reel 30s",why:[{tag:"Emotional Trigger",desc:"Groom's reaction = highest-performing wedding type"},{tag:"No Music",desc:"Raw audio outperforms music for emotion"},{tag:"Bridal Saves",desc:"Brides-to-be save heavily"}],tip:"Capture the reaction, not the pose. Candid always beats staged."},
+  {id:41,category:"wedding",region:"global",height:270,creator:"@oncewed",handle:"oncewed",title:"Secret Garden Wedding — $8,000 Budget",gradient:"linear-gradient(160deg,#639922 0%,#1D9E75 100%)",icon:"🌿",views:"14.2M",likes:"1.1M",comments:"18K",saves:"2.4M",viralScore:91,format:"Carousel 15 slides",why:[{tag:"Budget Reveal",desc:"$8K budget = saves from planning couples"},{tag:"Aesthetic + Affordable",desc:"Aspirational + achievable = broadest appeal"},{tag:"Pinterest Cross",desc:"IG → Pinterest reposts drove 3rd wave"}],tip:"Wedding budget breakdowns get 5× more saves than aesthetic-only posts."},
+  {id:42,category:"wedding",region:"global",height:250,creator:"@greenweddingshoes",handle:"greenweddingshoes",title:"5 Wedding Decor Trends Brides Will Regret in 2027",gradient:"linear-gradient(160deg,#3B6D11 0%,#993556 100%)",icon:"🌸",views:"21.3M",likes:"1.6M",comments:"68K",saves:"2.8M",viralScore:95,format:"Carousel 8 slides",why:[{tag:"Regret Hook",desc:"Fear of future regret = saves immediately"},{tag:"Controversy",desc:"Calling out trends = polarising comments"},{tag:"Planning Reference",desc:"Brides save and refer back repeatedly"}],tip:"'Trend you'll regret' content generates more saves than 'trend you'll love' — fear beats aspiration."},
+  {id:43,category:"wedding",region:"global",height:280,creator:"@brides",handle:"brides",title:"Elopement in the Dolomites — No Regrets",gradient:"linear-gradient(160deg,#185FA5 0%,#639922 100%)",icon:"🏔️",views:"16.7M",likes:"1.2M",comments:"29K",saves:"1.9M",viralScore:92,format:"Reel 60s",why:[{tag:"Anti-Traditional",desc:"Elopement = anti-big wedding = saves from the disillusioned"},{tag:"Location Drama",desc:"Dolomites = visual spectacle = stop-scroll"},{tag:"'No Regrets'",desc:"Validates alternative choice = comment support"}],tip:"Alternative wedding formats (elopements, micro-weddings) are the fastest-growing wedding sub-niche."},
+  // ─── WEDDING INDIA ───
+  {id:44,category:"wedding",region:"india",height:300,creator:"@weddingsutra",handle:"weddingsutra",title:"Full South Indian Wedding for ₹5 Lakhs — Is It Possible?",gradient:"linear-gradient(160deg,#639922 0%,#EF9F27 100%)",icon:"🌺",views:"13.4M",likes:"990K",comments:"31K",saves:"2.7M",viralScore:93,format:"Carousel 12 slides",why:[{tag:"Budget Challenge",desc:"₹5L for Indian wedding = controversial + hopeful"},{tag:"South Indian Niche",desc:"Regional specificity = saves from South Indian community"},{tag:"'Is It Possible?'",desc:"Question = invites engagement + debate"}],tip:"Indian wedding budget content is the single most-saved wedding content category — always include costs."},
+  {id:45,category:"wedding",region:"india",height:270,creator:"@wedmegood",handle:"wedmegood",title:"Mehendi Designs That Went Viral in 2024 — All Styles",gradient:"linear-gradient(160deg,#D85A30 0%,#639922 100%)",icon:"🌸",views:"18.7M",likes:"1.4M",comments:"26K",saves:"3.4M",viralScore:95,format:"Carousel 15 slides",why:[{tag:"Visual Craft",desc:"Intricate mehendi = scroll-stopping close-ups"},{tag:"All Styles",desc:"Multiple styles = multiple saves from different brides"},{tag:"'Viral 2024'",desc:"Social proof from the year = 'I want this too'"}],tip:"Mehendi carousels with 10+ designs get 3× more saves than single-design posts."},
+  {id:46,category:"wedding",region:"india",height:260,creator:"@indian_wedding_inspiration",handle:"indian_wedding_inspiration",title:"Groom Sees Bride in Saree for First Time — No Words",gradient:"linear-gradient(160deg,#3B6D11 0%,#D4537E 100%)",icon:"🥲",views:"22.4M",likes:"1.7M",comments:"38K",saves:"890K",viralScore:95,format:"Reel 30s",why:[{tag:"Pure Emotion",desc:"Speechless reaction = most powerful wedding video type"},{tag:"'No Words'",desc:"Sets expectation = 'I need to watch'"},{tag:"Saree Moment",desc:"Specifically Indian context = diaspora shares globally"}],tip:"Indian groom reaction reels are shared globally by the diaspora — huge organic reach beyond India."},
+  // ─── FINANCE GLOBAL ───
+  {id:47,category:"finance",region:"global",height:260,creator:"@grahamstephan",handle:"grahamstephan",title:"How I Saved $100K Before 25",gradient:"linear-gradient(160deg,#0F6E56 0%,#185FA5 100%)",icon:"💰",views:"35.3M",likes:"2.2M",comments:"89K",saves:"3.1M",viralScore:96,format:"Carousel 10",why:[{tag:"Specific Number",desc:"'$100K' beats 'save money' — specificity"},{tag:"Age Hook",desc:"'Before 25' = highest-spending IG demo"},{tag:"Share Storm",desc:"Finance shared 5× more than lifestyle"}],tip:"Lead with a specific dollar figure. 'I saved $847/month using 3 rules' always wins."},
+  {id:48,category:"finance",region:"global",height:250,creator:"@humphreytalks",handle:"humphreytalks",title:"The 50/30/20 Rule Actually Explained",gradient:"linear-gradient(160deg,#1D9E75 0%,#378ADD 100%)",icon:"📊",views:"27.8M",likes:"2.0M",comments:"61K",saves:"2.8M",viralScore:95,format:"Carousel 10",why:[{tag:"Named Framework",desc:"Named frameworks = saveable reference"},{tag:"10-Slide Carousel",desc:"10× more time spent vs single image"},{tag:"'Actually'",desc:"Implies common understanding is wrong"}],tip:"Finance carousels average 8–12 saves per 100 views — highest save rate of any niche."},
+  {id:49,category:"finance",region:"global",height:270,creator:"@andrei_jikh",handle:"andrei_jikh",title:"Index Funds vs Stock Picking — Settled Forever",gradient:"linear-gradient(160deg,#185FA5 0%,#0F6E56 100%)",icon:"📈",views:"19.4M",likes:"1.4M",comments:"54K",saves:"2.2M",viralScore:93,format:"Reel 60s",why:[{tag:"'Settled Forever'",desc:"Definitive claim = must-watch for investors"},{tag:"Classic Debate",desc:"Both sides comment = comment velocity"},{tag:"Clear Verdict",desc:"Taking a side = saves from agreement side"}],tip:"Finance debates that take a clear stance get 3× more comments than balanced takes."},
+  {id:50,category:"finance",region:"global",height:250,creator:"@nateobrien",handle:"nateobrien",title:"Things Broke People Buy That Keep Them Broke",gradient:"linear-gradient(160deg,#993C1D 0%,#0F6E56 100%)",icon:"💸",views:"41.2M",likes:"3.1M",comments:"118K",saves:"2.6M",viralScore:98,format:"Carousel 8",why:[{tag:"Shame Hook",desc:"'Broke' = provocative but relatable"},{tag:"Specific Items",desc:"Specific = shareable to call out specific friends"},{tag:"118K Comments",desc:"Defensive + agreeing comments = massive reach"}],tip:"Slightly provocative financial truth content gets 5× more shares because people send it to friends."},
+  // ─── FINANCE INDIA ───
+  {id:51,category:"finance",region:"india",height:270,creator:"@financewithsharan",handle:"financewithsharan",title:"Why Your SIP Returns Are Lower Than They Should Be",gradient:"linear-gradient(160deg,#0F6E56 0%,#378ADD 100%)",icon:"📉",views:"22.7M",likes:"1.7M",comments:"58K",saves:"3.4M",viralScore:96,format:"Reel 60s",why:[{tag:"SIP Audience",desc:"Crores of Indians have SIPs = massive addressable audience"},{tag:"Loss Framing",desc:"'Lower than they should be' = fear + action"},{tag:"Specific Problem",desc:"Specific problem > general advice always"}],tip:"SIP content in India has a higher save rate than any other personal finance topic — huge audience."},
+  {id:52,category:"finance",region:"india",height:250,creator:"@akshat_shrivastava",handle:"akshat_shrivastava",title:"Indian Middle Class Wealth Trap — The Real Story",gradient:"linear-gradient(160deg,#378ADD 0%,#1D9E75 100%)",icon:"🪤",views:"18.3M",likes:"1.4M",comments:"72K",saves:"2.8M",viralScore:95,format:"Reel 90s",why:[{tag:"Identity Hook",desc:"'Indian middle class' = most IG users identify"},{tag:"'Real Story'",desc:"Implies mainstream narrative is wrong"},{tag:"72K Comments",desc:"Aspirational vs resigned debate = velocity"}],tip:"Content targeting the Indian middle class specifically performs 3× better than general finance advice."},
+  {id:53,category:"finance",region:"india",height:260,creator:"@labmoneytalk",handle:"labmoneytalk",title:"Doctor's ₹2L Salary Breakdown — Where Does It Go?",gradient:"linear-gradient(160deg,#1D9E75 0%,#534AB7 100%)",icon:"🏥",views:"14.9M",likes:"1.1M",comments:"44K",saves:"2.1M",viralScore:92,format:"Carousel 8",why:[{tag:"Salary Transparency",desc:"High-prestige salary reveal = always viral"},{tag:"Doctor Angle",desc:"Doctors + money struggles = counterintuitive"},{tag:"'Where Does It Go'",desc:"Spending breakdown = relatable + saves"}],tip:"Salary breakdown content for specific professions in India gets massive shares within that profession's community."},
+  // ─── OTHER GLOBAL ───
+  {id:54,category:"other",region:"global",height:280,creator:"@dodo",handle:"dodo",title:"Dog Recognizes Owner After 2 Years — Tearjerker",gradient:"linear-gradient(160deg,#D85A30 0%,#BA7517 100%)",icon:"🐕",views:"89.3M",likes:"7.2M",comments:"145K",saves:"1.1M",viralScore:100,format:"Reel 45s",why:[{tag:"Universal Emotion",desc:"Pet emotion = transcends demographics"},{tag:"Share Instinct",desc:"Tag friends/family — 15% share rate"},{tag:"2-Year Gap",desc:"Time element amplifies stakes"}],tip:"Emotional animal content has the highest organic share rate of ANY category on Instagram."},
+  {id:55,category:"other",region:"global",height:260,creator:"@humansofny",handle:"humansofny",title:"She Survived Three Wars — Her One Regret",gradient:"linear-gradient(160deg,#2C2A26 0%,#993556 100%)",icon:"👵",views:"22.4M",likes:"1.7M",comments:"48K",saves:"920K",viralScore:93,format:"Photo + caption",why:[{tag:"Human Story",desc:"One specific person = emotional investment"},{tag:"'One Regret'",desc:"Regret = universal human fear"},{tag:"War Context",desc:"Survival + wisdom = highest share content"}],tip:"Single-person story format builds more emotional connection than group statistics."},
+  {id:56,category:"other",region:"global",height:270,creator:"@prince_ea",handle:"prince_ea",title:"The School System Was Designed to Fail You",gradient:"linear-gradient(160deg,#534AB7 0%,#D85A30 100%)",icon:"🏫",views:"67.4M",likes:"5.1M",comments:"198K",saves:"3.4M",viralScore:99,format:"Reel 90s",why:[{tag:"Systemic Critique",desc:"Critique of shared institution = mass relatability"},{tag:"198K Comments",desc:"Agree/disagree battle = maximum velocity"},{tag:"Share to Validate",desc:"People share to validate own school experience"}],tip:"Systemic critique content (school, work culture) generates the most shares of any non-pet content."},
+  {id:57,category:"other",region:"global",height:250,creator:"@markrober",handle:"markrober",title:"I Built a Squirrel Obstacle Course — Science Explained",gradient:"linear-gradient(160deg,#639922 0%,#185FA5 100%)",icon:"🐿️",views:"54.2M",likes:"4.1M",comments:"72K",saves:"1.6M",viralScore:98,format:"Reel 90s",why:[{tag:"Playful Science",desc:"Fun + learning = broadest demographic"},{tag:"Animals + Clever",desc:"Animal intelligence = universal fascination"},{tag:"Share to Delight",desc:"People share this to bring joy to others"}],tip:"Content that combines animals + a clever concept gets shared to bring joy — 20%+ share rate."},
+  // ─── OTHER INDIA ───
+  {id:58,category:"other",region:"india",height:280,creator:"@the.logical.indian",handle:"the.logical.indian",title:"Small Town Boy Cracked UPSC at 22 — His Method",gradient:"linear-gradient(160deg,#0F6E56 0%,#185FA5 100%)",icon:"📚",views:"31.4M",likes:"2.4M",comments:"89K",saves:"4.2M",viralScore:98,format:"Carousel 10",why:[{tag:"UPSC = Shared Aspiration",desc:"Crores of Indians aspire to UPSC = massive audience"},{tag:"'Small Town'",desc:"Underdog + geography = relatability multiplier"},{tag:"22 = Young",desc:"Youth achievement = aspirational for students"}],tip:"UPSC success content in India has the highest save rate of any category — students reference it constantly."},
+  {id:59,category:"other",region:"india",height:260,creator:"@sochta_india",handle:"sochta_india",title:"The Real Reason India's Roads Are Always Broken",gradient:"linear-gradient(160deg,#D85A30 0%,#993C1D 100%)",icon:"🛣️",views:"24.7M",likes:"1.9M",comments:"112K",saves:"1.4M",viralScore:95,format:"Reel 60s",why:[{tag:"Shared Frustration",desc:"Roads = daily frustration for every Indian"},{tag:"'Real Reason'",desc:"Systemic explanation = satisfying shares"},{tag:"112K Comments",desc:"Political debate = maximum comment velocity"}],tip:"'Real reason behind [common Indian frustration]' is the highest-engagement content format in the Other niche."},
+  {id:60,category:"other",region:"india",height:270,creator:"@tanmaybhat",handle:"tanmaybhat",title:"Indian Jugaad That Actually Changed an Industry",gradient:"linear-gradient(160deg,#EF9F27 0%,#534AB7 100%)",icon:"💡",views:"19.3M",likes:"1.5M",comments:"38K",saves:"1.2M",viralScore:92,format:"Reel 60s",why:[{tag:"National Pride",desc:"Indian innovation story = pride + share"},{tag:"Jugaad Identity",desc:"Jugaad = uniquely Indian concept = resonates deeply"},{tag:"Industry Impact",desc:"Macro consequence = makes it important"}],tip:"Indian innovation and jugaad content taps into national pride — one of the highest organic share triggers in India."},
+];
+
+let activeCategory = "all";
+let activeRegion = "global";
+let activeIdeasCategory = "travel";
+let expandedCards = new Set();
+
+function getCat(id){return CATEGORIES.find(c=>c.id===id)}
+function scoreColor(s){return s>=97?"#1D9E75":s>=93?"#378ADD":"#BA7517"}
+function parseNum(s){return parseFloat(s.replace("M","e6").replace("K","e3"))}
+
+function getFiltered(){
+  const search=document.getElementById("searchInput").value.toLowerCase();
+  const sortBy=document.getElementById("sortSelect").value;
+  return POSTS
+    .filter(p=>activeCategory==="all"||p.category===activeCategory)
+    .filter(p=>activeCategory==="all"||p.region===activeRegion)
+    .filter(p=>!search||p.title.toLowerCase().includes(search)||p.creator.toLowerCase().includes(search))
+    .sort((a,b)=>{
+      if(sortBy==="viral")return b.viralScore-a.viralScore;
+      if(sortBy==="views")return parseNum(b.views)-parseNum(a.views);
+      return parseNum(b.saves)-parseNum(a.saves);
+    });
+}
+
+function renderTabs(){
+  const tabs=document.getElementById("tabs");
+  tabs.innerHTML=CATEGORIES.map(cat=>{
+    const isActive=cat.id===activeCategory;
+    const count=cat.id==="all"?POSTS.length:cat.id==="ideas"?""
+      :POSTS.filter(p=>p.category===cat.id).length;
+    return `<button class="tab ${isActive?"active":""}" onclick="setCategory('${cat.id}')">${cat.label}${isActive&&count?`<span class="tab-badge">${count}</span>`:""}</button>`;
+  }).join("");
+}
+
+function renderSubTabs(){
+  const el=document.getElementById("subTabs");
+  if(activeCategory==="all"||activeCategory==="ideas"){el.innerHTML="";return}
+  el.innerHTML=`<div class="sub-tabs">
+    <button class="sub-tab ${activeRegion==="global"?"active":""}" onclick="setRegion('global')">🌍 Global</button>
+    <button class="sub-tab ${activeRegion==="india"?"active":""}" onclick="setRegion('india')">🇮🇳 Indian Creators</button>
+  </div>`;
+}
+
+function renderInsight(){
+  const el=document.getElementById("insightBar");
+  if(activeCategory==="all"||activeCategory==="ideas"){el.innerHTML="";return}
+  const meta=CATEGORY_META[activeCategory];
+  if(!meta){el.innerHTML="";return}
+  el.innerHTML=`<div class="insight-bar">
+    <div style="flex:1 1 200px">
+      <div class="insight-label">Category Insight</div>
+      <div class="insight-body">${meta.insight}</div>
+    </div>
+    <div>
+      <div class="insight-label">Peak Times</div>
+      <div class="insight-peak">${meta.peak}</div>
+    </div>
+  </div>`;
+}
+
+function renderStats(){
+  const el=document.getElementById("statsGrid");
+  if(activeCategory!=="all"){el.style.display="none";return}
+  el.style.display="grid";
+  el.innerHTML=[
+    {label:"Posts in Guidebook",val:"60+",sub:"across all categories"},
+    {label:"Avg Viral Score",val:"94.6",sub:"curated top performers"},
+    {label:"Top Save Rate",val:"Finance",sub:"8–12 saves per 100 views"},
+    {label:"Highest Reach",val:"Animal/Emotion",sub:"universal cross-demographic"},
+    {label:"Indian Creators",val:"24",sub:"across all niches"},
+    {label:"Content Ideas",val:"70+",sub:"ready-to-use hooks"},
+  ].map(m=>`<div class="stat-card"><div class="stat-label">${m.label}</div><div class="stat-val">${m.val}</div><div class="stat-sub">${m.sub}</div></div>`).join("");
+}
+
+function buildCard(post){
+  const cat=getCat(post.category);
+  const color=scoreColor(post.viralScore);
+  const isOpen=expandedCards.has(post.id);
+  const igUrl=`https://www.instagram.com/${post.handle}/reels/`;
+  const searchUrl=`https://www.instagram.com/explore/search/keyword/?q=${encodeURIComponent(post.title)}`;
+  return `<div class="card" id="card-${post.id}" onclick="toggleCard(${post.id})">
+    <div class="card-thumb" style="height:${post.height}px;background:${post.gradient}">
+      <div class="card-thumb-emoji">${post.icon}</div>
+      <div class="cat-badge" style="background:${cat.bg}">${cat.label}</div>
+      ${post.region==="india"?`<div class="india-badge">🇮🇳</div>`:`<div class="format-badge">▶ ${post.format}</div>`}
+      <div class="card-overlay">
+        <p class="card-title">${post.title}</p>
+        <p class="card-creator">${post.creator}</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="stats-row">
+        <div class="stat-item"><div class="stat-item-label">👁 Views</div><div class="stat-item-val">${post.views}</div></div>
+        <div class="stat-item"><div class="stat-item-label">❤️ Likes</div><div class="stat-item-val">${post.likes}</div></div>
+        <div class="stat-item"><div class="stat-item-label">💬</div><div class="stat-item-val">${post.comments}</div></div>
+        <div class="stat-item"><div class="stat-item-label">🔖 Saves</div><div class="stat-item-val">${post.saves}</div></div>
+      </div>
+      <div class="score-bar-wrap">
+        <div class="score-bar-track"><div class="score-bar-fill" style="width:${post.viralScore}%;background:${color}"></div></div>
+        <span class="score-num" style="color:${color}">${post.viralScore}</span>
+      </div>
+      <div class="card-links" onclick="event.stopPropagation()">
+        <a class="btn-ig" href="${igUrl}" target="_blank" rel="noopener">📸 View Reels</a>
+        <a class="btn-search" href="${searchUrl}" target="_blank" rel="noopener">🔍 Search</a>
+      </div>
+      <div class="expand-panel ${isOpen?"open":""}" id="panel-${post.id}">
+        <div class="why-label">Why It Went Viral</div>
+        ${post.why.map(w=>`<div class="why-item"><span class="why-bullet">✦</span><div><span class="why-tag">${w.tag} — </span><span class="why-desc">${w.desc}</span></div></div>`).join("")}
+        <div class="tip-box"><p class="tip-text"><strong>Creator tip: </strong>${post.tip}</p></div>
+      </div>
+      <div class="expand-toggle">${isOpen?"▲ Collapse":"▼ Why viral?"}</div>
+    </div>
+  </div>`;
+}
+
+function renderIdeasGenerator(){
+  const catColor=getCat(activeIdeasCategory)?.color||"#EF9F27";
+  const catBg=getCat(activeIdeasCategory)?.bg||"";
+  const ideas=IDEAS[activeIdeasCategory]||[];
+  return `<div class="idea-gen">
+    <div class="idea-header">
+      <h2>Content Idea Generator</h2>
+      <p>Ready-to-use hooks, formats, and viral angles. Pick a category to explore ideas tailored to that niche.</p>
+    </div>
+    <div class="idea-controls">
+      ${Object.keys(IDEAS).map(k=>{
+        const cat=CATEGORIES.find(c=>c.id===k);
+        const active=k===activeIdeasCategory;
+        return `<button class="idea-cat-btn ${active?"active":""}" style="${active?`background:${cat.bg};color:#fff`:"color:rgba(255,255,255,0.55)"}" onclick="setIdeasCat('${k}')">${cat?cat.label:k}</button>`;
+      }).join("")}
+    </div>
+    <div class="idea-grid">
+      ${ideas.map((idea,i)=>`<div class="idea-card">
+        <div class="idea-num">Idea ${String(i+1).padStart(2,"0")}</div>
+        <div class="idea-hook">"${idea.hook}"</div>
+        <span class="idea-format-tag" style="background:${catBg};color:#fff">${idea.format}</span>
+        <div class="idea-meta">
+          <div class="idea-meta-item">
+            <div class="idea-meta-label">Viral Angle</div>
+            <div class="idea-meta-val">${idea.angle}</div>
+          </div>
+          <div class="idea-meta-item">
+            <div class="idea-meta-label">Suggested Sound</div>
+            <div class="idea-meta-val">${idea.sound}</div>
+          </div>
+          <div class="idea-meta-item" style="grid-column:1/-1">
+            <div class="idea-meta-label">Caption Starter</div>
+            <div class="idea-meta-val" style="color:#FAC775">${idea.caption}</div>
+          </div>
+        </div>
+        <div class="idea-why"><strong>Why it'll work: </strong>${idea.why}</div>
+      </div>`).join("")}
+    </div>
+  </div>`;
+}
+
+function render(){
+  renderTabs();
+  renderSubTabs();
+  renderInsight();
+  renderStats();
+
+  const hc=document.getElementById("headerControls");
+  const fn=document.getElementById("footerNote");
+  if(activeCategory==="ideas"){
+    hc.style.display="none";
+    fn.style.display="none";
+    document.getElementById("postMeta").textContent="";
+    document.getElementById("contentArea").innerHTML=renderIdeasGenerator();
+    return;
+  }
+  hc.style.display="flex";
+  fn.style.display="block";
+
+  const posts=getFiltered();
+  const meta=document.getElementById("postMeta");
+  const area=document.getElementById("contentArea");
+  if(posts.length===0){
+    meta.textContent="0 posts";
+    area.innerHTML=`<div class="empty"><div style="font-size:32px;margin-bottom:12px">🔍</div><p>No posts match your search</p></div>`;
+  } else {
+    meta.textContent=`${posts.length} posts — click any card to reveal viral breakdown`;
+    area.innerHTML=`<div class="grid">${posts.map(buildCard).join("")}</div>`;
+  }
+}
+
+function setCategory(id){
+  activeCategory=id;
+  if(id!=="all"&&id!=="ideas") activeRegion="global";
+  render();
+}
+function setRegion(r){activeRegion=r;render()}
+function setIdeasCat(k){activeIdeasCategory=k;render()}
+
+function toggleCard(id){
+  if(expandedCards.has(id))expandedCards.delete(id);
+  else expandedCards.add(id);
+  const panel=document.getElementById(`panel-${id}`);
+  const card=document.getElementById(`card-${id}`);
+  if(panel)panel.classList.toggle("open");
+  const tog=card?card.querySelector(".expand-toggle"):null;
+  if(tog)tog.textContent=expandedCards.has(id)?"▲ Collapse":"▼ Why viral?";
+}
+
+render();
+</script>
+</body>
+</html>
